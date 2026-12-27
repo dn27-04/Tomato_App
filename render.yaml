@@ -1,0 +1,130 @@
+# Render Blueprint for Tomato.
+# Creates two services from the same repository:
+#   1. tomato-api    — public Express + Socket.IO API
+#   2. tomato-worker — BullMQ dispatch worker (no public port)
+#
+# Secrets marked `sync: false` must be filled in for EACH service in the Render dashboard.
+# The frontend is deployed separately (for example on Vercel) and points VITE_API_URL here.
+
+services:
+  - type: web
+    name: tomato-api
+    runtime: node
+    rootDir: backend
+    plan: free
+    region: singapore
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 10000
+      - key: MONGO_URI
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: FRONTEND_URL
+        sync: false
+      - key: ADMIN_NAME
+        value: Tomato Administrator
+      - key: ADMIN_EMAIL
+        value: admin@tomato.com
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: WEBHOOK_SECRET
+        sync: false
+      - key: WEBHOOK_TOLERANCE_SECONDS
+        value: "300"
+      - key: ENABLE_EVAL_ACTORS
+        value: "false"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: DISPATCH_RADIUS_KM
+        value: "8"
+      - key: DISPATCH_MAX_ATTEMPTS
+        value: "5"
+      - key: DISPATCH_RETRY_BASE_MS
+        value: "2000"
+      - key: DISPATCH_RETRY_MAX_MS
+        value: "30000"
+      - key: OFFER_EXPIRY_SECONDS
+        value: "30"
+      - key: DISPATCH_WORKER_CONCURRENCY
+        value: "20"
+      - key: RIDER_CAPACITY_DEFAULT
+        value: "3"
+      - key: RIDER_SILENCE_SECONDS
+        value: "60"
+      - key: OFFLINE_SWEEP_INTERVAL_MS
+        value: "15000"
+      - key: AVERAGE_RIDER_SPEED_KMH
+        value: "22"
+      - key: RESTAURANT_PREP_MINUTES
+        value: "12"
+      - key: DEFAULT_TAX_RATE
+        value: "0.05"
+      - key: CURRENCY
+        value: INR
+
+  - type: worker
+    name: tomato-worker
+    runtime: node
+    rootDir: backend
+    plan: starter
+    region: singapore
+    buildCommand: npm ci
+    startCommand: npm run worker
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGO_URI
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: JWT_SECRET
+        fromService:
+          type: web
+          name: tomato-api
+          envVarKey: JWT_SECRET
+      - key: WEBHOOK_SECRET
+        sync: false
+      - key: ENABLE_EVAL_ACTORS
+        value: "false"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: DISPATCH_RADIUS_KM
+        value: "8"
+      - key: DISPATCH_MAX_ATTEMPTS
+        value: "5"
+      - key: DISPATCH_RETRY_BASE_MS
+        value: "2000"
+      - key: DISPATCH_RETRY_MAX_MS
+        value: "30000"
+      - key: OFFER_EXPIRY_SECONDS
+        value: "30"
+      - key: DISPATCH_WORKER_CONCURRENCY
+        value: "20"
+      - key: RIDER_CAPACITY_DEFAULT
+        value: "3"
+      - key: RIDER_SILENCE_SECONDS
+        value: "60"
+      - key: OFFLINE_SWEEP_INTERVAL_MS
+        value: "15000"
+      - key: AVERAGE_RIDER_SPEED_KMH
+        value: "22"
+      - key: RESTAURANT_PREP_MINUTES
+        value: "12"
+      - key: DEFAULT_TAX_RATE
+        value: "0.05"
+      - key: CURRENCY
+        value: INR
